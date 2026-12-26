@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Frank G’s Saloon</title>
+<meta name="description" content="Ein 3D-Western-Saloon mit selbstspielendem Klavier: laufende Lochrolle, bewegte Tasten und Hämmer, Ragtime, Debussy, Satie und eigene MIDI-Dateien.">
+<meta name="theme-color" content="#120a07">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23381a10'/%3E%3Cpath d='M5 9h22v16H5z' fill='%23f1dfb9'/%3E%3Cpath d='M12.300 9v16M19.700 9v16' stroke='%23381a10'/%3E%3Cpath d='M10 9h4.500v9H10zM17.500 9H22v9h-4.500z' fill='%23120a07'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:Rye;font-weight:400;font-display:swap;src:url(schrift/rye-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Sancreek;font-weight:400;font-display:swap;src:url(schrift/sancreek-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Besley;font-weight:400;font-display:swap;src:url(schrift/besley-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Besley;font-weight:600;font-display:swap;src:url(schrift/besley-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:Besley;font-weight:700;font-display:swap;src:url(schrift/besley-latin-700-normal.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#120a07;--ink:#f1dfb9;--paper:#e6cf9f;--sepia:#33180f;--brass:#d2a14c;--red:#8a2a1d;--wood:#24120c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Besley,Georgia,serif;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:3px solid #f6d98f;outline-offset:3px;border-radius:6px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#stage{position:fixed;inset:0}#c{width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity 1.6s}#c.on{opacity:1}#c.hit{cursor:pointer}
+#veil{position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(10,4,2,.55)),linear-gradient(transparent 60%,rgba(12,5,2,.72));transition:opacity .8s}
+.started #veil{opacity:.45}.quiet #veil{opacity:0}
+#entry{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:18px;text-align:center;padding:24px 20px calc(7vh + env(safe-area-inset-bottom,0px));transition:opacity .5s;pointer-events:none}
+#entry>*{pointer-events:auto}#entry.gone{opacity:0}#entry.gone>*{pointer-events:none}
+#entry h1{margin:0;font:400 clamp(34px,7vw,64px)/1 Sancreek,Georgia,serif;text-shadow:0 2px 24px #000a}
+#entry p{margin:0;max-width:34em;text-shadow:0 1px 12px #000}
+#coin{display:flex;align-items:center;gap:16px;padding:10px 26px 10px 12px;border-radius:44px;background:linear-gradient(#f0cd83,#b67f2f 60%,#8f5d1d);color:#2a1208;font-weight:700;font-size:19px;box-shadow:0 10px 34px #000a,inset 0 1px 0 #fff3cf,inset 0 -2px 4px #5b3510;transition:transform .15s}
+#coin:hover{transform:translateY(-2px)}#coin:active{transform:translateY(1px)}
+#coin svg{width:54px;height:54px;flex:none;filter:drop-shadow(0 2px 3px #0007)}
+#load{width:min(420px,84vw)}#load i{display:block;font-style:normal;font-size:15px;margin-top:10px}
+#holes{display:grid;grid-template-columns:repeat(32,1fr);gap:4px;padding:12px 10px;background:var(--paper);border-radius:3px;box-shadow:0 6px 24px #0008}
+#holes b{height:12px;border-radius:4px;background:#0000;box-shadow:inset 0 0 0 1px #33180f38;transition:background .2s}#holes b.x{background:var(--sepia)}
+</style>
+<div id="stage"><canvas id="c" aria-label="3D-Ansicht des Saloons mit dem selbstspielenden Klavier. Ziehen dreht die Kamera."></canvas></div>
+<div id="veil"></div>
+<section id="entry">
+  <h1>Frank G’s Saloon</h1>
+  <div id="load"><div id="holes"></div><i id="loadtxt">Das Klavier wird gestimmt. Na ja, fast.</i></div>
+  <button id="coin" hidden><svg viewBox="0 0 60 60" aria-hidden="true"><defs><radialGradient id="g" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fffdf5"/><stop offset=".45" stop-color="#cfc8b8"/><stop offset="1" stop-color="#7c7466"/></radialGradient></defs><circle cx="30" cy="30" r="28" fill="url(#g)" stroke="#5f584c" stroke-width="1.5"/><circle cx="30" cy="30" r="23.5" fill="none" stroke="#6f685b" stroke-width="1.2" stroke-dasharray="1.2 2.4"/><text x="30" y="43" text-anchor="middle" font-family="Sancreek,Georgia,serif" font-size="38" fill="#4c4538">5</text></svg>Nickel einwerfen</button>
+</section>
+
+<style>
+#bar{position:fixed;left:0;right:0;bottom:0;padding:0 max(14px,env(safe-area-inset-left,0px)) calc(14px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;align-items:center;justify-content:center;transition:opacity .5s,transform .5s}
+body:not(.started) #bar{opacity:0;transform:translateY(30px);pointer-events:none}
+.quiet #bar{opacity:0;pointer-events:none}.quiet #stage{cursor:none}
+#play{flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;color:#2a1208;background:radial-gradient(circle at 35% 28%,#fbe3a8,#c98f3b 55%,#80511a);box-shadow:0 6px 22px #000a,inset 0 1px 1px #fff5d6,inset 0 -3px 5px #56300d}
+#play svg{width:30px;height:30px}
+#now{flex:0 1 460px;display:grid;gap:2px;padding:9px 14px 10px;color:var(--sepia);background:linear-gradient(90deg,#d5b981,var(--paper) 6%,#ecd8ab 50%,var(--paper) 94%,#cfb27a);box-shadow:0 6px 22px #0009;border-radius:2px;text-align:left}
+#now .t{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+#ti{font:400 20px/1.2 Rye,Georgia,serif;overflow:hidden;text-overflow:ellipsis}#su{font-size:14px;overflow:hidden;text-overflow:ellipsis;flex:1}#tm{font-size:14px;font-variant-numeric:tabular-nums}
+#strip{width:100%;height:26px;display:block;cursor:pointer;touch-action:none}
+#tools{display:flex;gap:4px;padding:4px;border-radius:14px;background:#1c0d08d9;box-shadow:0 6px 22px #0009,inset 0 0 0 1px #d2a14c40}
+#tools button{min-width:58px;height:56px;padding:0 8px;border-radius:10px;display:grid;place-items:center;align-content:center;gap:3px;font-size:13px;color:#e9d2a2}
+#tools button:hover{background:#d2a14c22}#tools button[aria-pressed=true],#tools button[aria-expanded=true]{background:var(--brass);color:#2a1208}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:940px){#bar{flex-wrap:wrap;gap:10px}#now{flex:1 1 200px}#tools{order:3;width:100%;justify-content:space-between}#tools button{flex:1 1 auto;min-width:0;padding:0 5px}}
+@media(max-width:940px) and (max-height:520px){#tools button{height:44px}#tools span{display:none}}
+</style>
+<footer id="bar">
+  <button id="play" aria-label="Pause"></button>
+  <div id="now"><div class="t"><span id="ti"></span><span id="su"></span><span id="tm"></span></div><canvas id="strip" aria-label="Position in der Rolle, antippen zum Springen"></canvas></div>
+  <div id="tools">
+    <button id="b-rollen" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="4.5" rx="1"/><rect x="3" y="15.500" width="18" height="4.500" rx="1"/><path d="M6 8.500v7M18 8.500v7M10 11v.01M14 13v.01M10 14v.01M14 10v.01"/></svg><span>Rollen</span></button>
+    <button id="b-kamera" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><rect x="2.500" y="7" width="13" height="11" rx="2"/><path d="m15.500 11 6-3v9l-6-3"/><circle cx="6" cy="4" r="1.800"/><circle cx="12" cy="4" r="1.800"/></svg><span>Kamera</span></button>
+    <button id="b-nacht" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M9 21h6M8 18h8l-1-3H9zM9 15c-2.500-2-3-6-1-9h8c2 3 1.500 7-1 9M12 12.500c-1.500-1.200-1.200-2.600 0-4 1.200 1.400 1.500 2.800 0 4zM10 3h4"/></svg><span>Abend</span></button>
+    <button id="b-klang" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M5 3v8M5 15v6M12 3v3M12 10v11M19 3v11M19 18v3M2.500 13h5M9.500 8h5M16.500 16h5"/></svg><span>Klang</span></button>
+    <button id="b-eis" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9.500 3.500 12 6l2.500-2.500M9.500 20.500 12 18l2.500 2.500"/></svg><span>Einfrieren</span></button>
+    <button id="b-voll" aria-pressed="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Vollbild</span></button>
+  </div>
+</footer>
+
+<style>
+.panel{position:fixed;z-index:3;left:50%;bottom:calc(100px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(640px,calc(100vw - 28px));max-height:min(66vh,600px);overflow-y:auto;overscroll-behavior:contain;padding:20px 22px 22px;color:var(--sepia);background:radial-gradient(130% 120% at 50% 40%,#ecd9ad 40%,#c9a86d 100%);border-radius:3px;box-shadow:0 18px 60px #000c}
+.panel h2{margin:0 0 12px;font:400 28px/1.1 Sancreek,Georgia,serif}.panel p{margin:0 0 12px}
+.x{position:absolute;right:10px;top:10px;width:44px;height:44px;font-size:26px;line-height:1}
+#list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.roll{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;width:100%;min-height:58px;text-align:left;background:#f3e3bd;box-shadow:0 1px 4px #33180f66;border-radius:2px;position:relative}
+.roll>b{align-self:stretch;display:grid;place-items:center;background:var(--sepia);color:var(--paper);font:400 22px Rye,serif}
+.roll>span{padding:6px 10px;font-size:14px;line-height:1.3}.roll strong{display:block;font:400 17px/1.25 Rye,Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roll>i{font-style:normal;font-size:14px;padding-right:12px;font-variant-numeric:tabular-nums}
+.roll:hover{background:#fbf0d3}.roll.on>b{background:var(--red)}.roll.on{box-shadow:0 0 0 2px var(--red)}
+.wrap{display:flex;gap:4px;align-items:center}.wrap .roll{flex:1}.del{width:44px;height:44px;flex:none;font-size:22px}
+#drop{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:14px 16px;border:2px dashed #33180f99;border-radius:4px}#drop p{margin:0;flex:1 1 260px;font-size:15px}
+#sich{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}#sich p{margin:0;flex:1 1 220px;font-size:15px}#drop:has(input:focus-visible) .btn,#sich:has(input:focus-visible) label{outline:3px solid var(--red);outline-offset:3px}
+.btn{min-height:46px;padding:8px 20px;border-radius:4px;background:var(--red);color:#fbeccb;font-weight:600;display:inline-grid;place-items:center;cursor:pointer}.btn:hover{background:#a2352a}.btn.alt{background:none;color:var(--sepia);box-shadow:inset 0 0 0 2px var(--sepia)}
+#shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#shots button{min-height:50px;padding:6px 8px;border-radius:3px;background:#f3e3bd;box-shadow:0 1px 4px #33180f66}#shots button:hover{background:#fbf0d3}#shots button[aria-pressed=true]{background:var(--sepia);color:var(--paper)}#shots .film{grid-column:1/-1}
+.reg{display:grid;grid-template-columns:120px minmax(0,1fr);gap:4px 14px;align-items:center;margin-bottom:12px}.reg label{font-weight:600}.reg div{display:flex;justify-content:space-between;grid-column:2;font-size:14px;margin-top:-4px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:36px;background:none;margin:0;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:#33180f;box-shadow:inset 0 1px 3px #000}input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#33180f}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-10px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fbe3a8,#c98f3b 60%,#80511a);box-shadow:0 2px 6px #0009}input[type=range]::-moz-range-thumb{width:28px;height:28px;border:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbe3a8,#c98f3b 60%,#80511a);box-shadow:0 2px 6px #0009}
+#tracks{display:grid;gap:6px;margin:0 0 16px;max-height:30vh;overflow-y:auto}#tracks label{display:flex;gap:12px;align-items:center;min-height:44px;padding:4px 12px;background:#f3e3bd;cursor:pointer}#tracks input{width:22px;height:22px;accent-color:var(--red)}#tracks small{margin-left:auto;font-size:14px;white-space:nowrap}
+#name{width:100%;min-height:46px;padding:8px 12px;margin-bottom:14px;border:0;background:#f8ecce;box-shadow:inset 0 0 0 2px #33180f66;border-radius:3px;font-size:17px;user-select:text;-webkit-user-select:text}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+#tip,#toast{position:fixed;z-index:4;pointer-events:none;padding:6px 12px;font-size:14px;background:#1c0d08e8;color:var(--ink);border-radius:4px;box-shadow:0 4px 14px #0008;opacity:0;transition:opacity .15s}#tip.on,#toast.on{opacity:1}
+#toast{left:50%;top:calc(22px + env(safe-area-inset-top,0px));transform:translateX(-50%);font-size:16px;padding:10px 18px;max-width:calc(100vw - 40px);text-align:center;transition:opacity .3s}
+#over{position:fixed;inset:14px;z-index:5;border:4px dashed var(--brass);border-radius:14px;display:grid;place-items:center;background:#1a0b06d0;font:400 34px Sancreek,serif;text-align:center;pointer-events:none}
+@media(max-width:940px){.panel{bottom:calc(172px + env(safe-area-inset-bottom,0px));max-height:min(62vh,600px)}}
+@media(max-width:560px){#list{grid-template-columns:minmax(0,1fr)}.panel{padding:16px 14px}#shots{grid-template-columns:repeat(2,minmax(0,1fr))}.reg{grid-template-columns:92px minmax(0,1fr)}#su{display:none}#tm{margin-left:auto}}
+@media(max-height:520px){.panel{bottom:8px;max-height:calc(100vh - 16px)}}
+</style>
+<section class="panel" id="p-rollen" hidden><button class="x" aria-label="Schließen">×</button><h2>Rollenregal</h2><div id="drop"><p><strong>Eigene Rolle stanzen.</strong> Wirf eine MIDI-Datei hinein, das Klavier spielt sie sofort. So laufen auch „Sweetwater“ und „Black Hole Sun“, wenn du die Dateien hast.</p><label class="btn" for="file">MIDI-Datei wählen</label><input id="file" type="file" accept=".mid,.midi,.kar,audio/midi,audio/x-midi" style="position:absolute;opacity:0;width:1px;height:1px"></div>
+  <div id="sich"><p>Eigene Rollen auf ein anderes Gerät mitnehmen:</p><button class="btn alt" id="sichern">Regal sichern</button><label class="btn alt" for="regal">Regal laden</label><input id="regal" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></div>
+  <div id="list"></div></section>
+<section class="panel" id="p-kamera" hidden><button class="x" aria-label="Schließen">×</button><h2>Kamera</h2><div id="shots"></div><p style="margin:14px 0 0;font-size:15px">Ziehen dreht, Mausrad oder zwei Finger zoomen. Antippen geht auch: Tasten, Rollenschachteln, Schwingtür, Spucknapf.</p></section>
+<section class="panel" id="p-klang" hidden><button class="x" aria-label="Schließen">×</button><h2>Klang</h2><div id="regs"></div><p style="margin:14px 0 0;font-size:13px">Klavierklang: Salamander Grand Piano von Alexander Holm (<a href="https://creativecommons.org/licenses/by/3.0/" style="color:inherit">CC BY 3.0</a>, bearbeitet). Noten: Mutopia Project, gemeinfrei.</p></section>
+<section class="panel" id="p-stanze" hidden><button class="x" aria-label="Schließen">×</button><h2>Rolle stanzen</h2><label for="name">Titel auf der Rolle</label><input id="name" maxlength="60" autocomplete="off"><p id="trh">Welche Spuren soll das Klavier spielen?</p><div id="tracks"></div><div class="row"><button class="btn" id="punch">Rolle stanzen</button><button class="btn alt" id="alle">Alle Spuren</button></div></section>
+<div id="tip"></div><div id="toast" role="status"></div><div id="over" hidden>Loslassen, dann wird gestanzt</div>
+<script type="importmap">{"imports":{"three":"./bibliothek/three.module.min.js"}}</script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
